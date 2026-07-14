@@ -1,0 +1,39 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: recordiq
+      POSTGRES_USER: recordiq
+      POSTGRES_PASSWORD: recordiq
+    ports:
+      - "5432:5432"
+    volumes:
+      - recordiq_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U recordiq"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/recordiq
+      DB_USERNAME: recordiq
+      DB_PASSWORD: recordiq
+      JWT_SECRET: dev-only-secret-change-me-please-this-is-not-for-production-use-0000
+      IMPORT_STORAGE_PATH: /data/imports
+    ports:
+      - "8080:8080"
+    volumes:
+      - recordiq_imports:/data/imports
+
+volumes:
+  recordiq_pg_data:
+  recordiq_imports:
