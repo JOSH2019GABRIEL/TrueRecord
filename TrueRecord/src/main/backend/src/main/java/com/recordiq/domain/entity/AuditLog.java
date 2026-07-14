@@ -6,6 +6,8 @@ import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -41,7 +43,7 @@ public class AuditLog extends TenantAwareEntity {
     @Column(name = "entity_id")
     private String entityId;
 
-    @Lob
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "details_json")
     private String detailsJson;
 

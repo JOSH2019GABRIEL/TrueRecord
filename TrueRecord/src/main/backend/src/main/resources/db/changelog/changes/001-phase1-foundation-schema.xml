@@ -246,5 +246,10 @@
             <column name="occurred_at" descending="true"/>
         </createIndex>
     </changeSet>
+    <changeSet id="20260714-01-fix-license-column-types" author="you">
+        <comment>signed_payload/signature hold base64 text, not JSON — json column type rejects valid base64</comment>
+        <modifyDataType tableName="licenses" columnName="signed_payload" newDataType="text"/>
+        <modifyDataType tableName="licenses" columnName="signature" newDataType="text"/>
+    </changeSet>
 
 </databaseChangeLog>

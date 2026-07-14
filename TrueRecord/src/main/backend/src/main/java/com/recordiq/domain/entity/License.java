@@ -7,10 +7,12 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.Lob;
+//import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.HashSet;
@@ -43,13 +45,17 @@ public class License extends TenantAwareEntity {
     private String licenseKey; // human-referenceable id, e.g. RIQ-2026-XXXXXXXX
 
     /** Base64-encoded original signed license payload (JSON), kept for re-verification / audit. */
-    @Lob
-    @Column(name = "signed_payload", nullable = false)
+//    @JdbcTypeCode(SqlTypes.JSON)
+//    @Column(name = "signed_payload", nullable = false)
+//    private String signedPayload;
+    @Column(name = "signed_payload", nullable = false, columnDefinition = "text")
     private String signedPayload;
 
     /** Base64-encoded RSA signature over the payload. */
-    @Lob
-    @Column(name = "signature", nullable = false)
+//    @JdbcTypeCode(SqlTypes.JSON)
+//    @Column(name = "signature", nullable = false)
+//    private String signature;
+    @Column(name = "signature", nullable = false, columnDefinition = "text")
     private String signature;
 
     @Enumerated(EnumType.STRING)

@@ -11,6 +11,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 
@@ -64,7 +66,7 @@ public class ImportJob extends TenantAwareEntity {
     private Long invalidRows;
 
     /** JSON array of {row, column, message} validation problems, capped to a reasonable sample size. */
-    @Lob
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "validation_errors_json")
     private String validationErrorsJson;
 

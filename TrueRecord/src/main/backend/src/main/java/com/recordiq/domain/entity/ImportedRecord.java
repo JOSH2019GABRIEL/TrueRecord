@@ -9,6 +9,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /**
  * A single imported row, stored as a JSON map of canonical-or-raw field name
@@ -35,7 +37,7 @@ public class ImportedRecord extends TenantAwareEntity {
     private long sourceRowNumber;
 
     /** JSON object of column name -> raw string value. */
-    @Lob
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "raw_values_json", nullable = false)
     private String rawValuesJson;
 
