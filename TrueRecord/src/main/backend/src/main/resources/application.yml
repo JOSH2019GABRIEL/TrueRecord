@@ -1,0 +1,76 @@
+spring:
+  application:
+    name: recordiq-platform
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/recordiq}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:admin}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+
+  jpa:
+    hibernate:
+      ddl-auto: validate   # schema is owned by Liquibase, never by Hibernate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+        default_schema: public
+
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/db.changelog-master.xml
+
+  servlet:
+    multipart:
+      max-file-size: 200MB
+      max-request-size: 200MB
+
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: always
+    include-binding-errors: always
+
+# ---------------------------------------------------------------------------
+# RecordIQ-specific configuration
+# ---------------------------------------------------------------------------
+recordiq:
+  security:
+    jwt:
+      # HS256 secret for access/refresh token signing. Override via env var in every
+      # real deployment - this default exists only so the app boots out of the box.
+      secret: ${JWT_SECRET:change-me-to-a-long-random-secret-value-in-every-environment-0000000000}
+      access-token-ttl-minutes: ${JWT_ACCESS_TTL_MIN:30}
+      refresh-token-ttl-days: ${JWT_REFRESH_TTL_DAYS:7}
+      issuer: recordiq-platform
+
+  licensing:
+    # Path to the RSA public key used to verify signed license files.
+    public-key-path: ${LICENSE_PUBLIC_KEY_PATH:classpath:licensing/license-public.pem}
+    # If true, an on-prem deployment requires the license machine fingerprint
+    # to match the running host. SaaS (multi-tenant hosted) mode sets this false.
+    enforce-machine-fingerprint: ${LICENSE_ENFORCE_FINGERPRINT:false}
+    grace-period-days: 7
+
+  import:
+    max-preview-rows: 50
+    supported-extensions: csv,xlsx,xls
+    storage-path: ${IMPORT_STORAGE_PATH:./data/imports}
+
+logging:
+  level:
+    root: INFO
+    com.recordiq: DEBUG
+    org.hibernate.SQL: WARN
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
