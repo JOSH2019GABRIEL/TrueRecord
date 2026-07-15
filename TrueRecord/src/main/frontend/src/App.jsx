@@ -8,6 +8,9 @@ import Overview from './pages/Overview';
 import Projects from './pages/Projects';
 import { DatasetsList, DatasetDetail } from './pages/Datasets';
 import Imports from './pages/Imports';
+import ConnectorManager from './pages/ConnectorManager';
+import MatchingRuleBuilder from './pages/MatchingRuleBuilder';
+import ReviewQueue from './pages/ReviewQueue';
 import Users from './pages/Users';
 import License from './pages/License';
 import AuditLog from './pages/AuditLog';
@@ -26,6 +29,9 @@ export default function App() {
               <Route path="/projects" element={<Projects />} />
               <Route path="/datasets" element={<DatasetsList />} />
               <Route path="/datasets/:datasetId" element={<DatasetDetail />} />
+              <Route path="/datasets/:datasetId/matching" element={<MatchingRuleBuilder />} />
+              <Route path="/matching-jobs/:jobId/review" element={<ReviewQueue />} />
+              <Route path="/connectors" element={<ConnectorManager />} />
               <Route path="/imports" element={<Imports />} />
 
               <Route element={<ProtectedRoute requireAnyRole={['ADMIN', 'DATA_MANAGER']} />}>

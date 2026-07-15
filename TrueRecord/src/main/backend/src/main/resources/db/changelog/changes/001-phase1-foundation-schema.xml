@@ -252,4 +252,165 @@
         <modifyDataType tableName="licenses" columnName="signature" newDataType="text"/>
     </changeSet>
 
+    <changeSet id="20260714-01-create-connectors-table" author="you">
+        <createTable tableName="connectors">
+            <column name="id" type="uuid">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false"/>
+            </column>
+            <column name="name" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="type" type="varchar(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="varchar(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="config_json" type="json">
+                <constraints nullable="false"/>
+            </column>
+            <column name="encrypted_credentials" type="text">
+                <constraints nullable="false"/>
+            </column>
+            <column name="last_tested_at" type="timestamp with time zone"/>
+            <column name="last_test_success" type="boolean"/>
+            <column name="last_test_message" type="text"/>
+            <column name="created_by_user_id" type="uuid">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="timestamp with time zone" defaultValueComputed="now()">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="timestamp with time zone" defaultValueComputed="now()"/>
+        </createTable>
+        <createIndex tableName="connectors" indexName="idx_connectors_organization_id">
+            <column name="organization_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="20260714-01-create-matching-tables" author="you">
+        <createTable tableName="matching_rules">
+            <column name="id" type="uuid"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="organization_id" type="uuid"><constraints nullable="false"/></column>
+            <column name="dataset_id" type="uuid"><constraints nullable="false"/></column>
+            <column name="name" type="varchar(255)"><constraints nullable="false"/></column>
+            <column name="field_rules_json" type="json"><constraints nullable="false"/></column>
+            <column name="confidence_threshold" type="double precision" defaultValueNumeric="0.75"><constraints nullable="false"/></column>
+            <column name="created_by_user_id" type="uuid"><constraints nullable="false"/></column>
+            <column name="created_at" type="timestamp with time zone" defaultValueComputed="now()"><constraints nullable="false"/></column>
+            <column name="updated_at" type="timestamp with time zone" defaultValueComputed="now()"/>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="matching_rules" baseColumnNames="dataset_id"
+                                 constraintName="fk_matching_rules_dataset" referencedTableName="datasets"
+                                 referencedColumnNames="id"/>
+
+        <createTable tableName="matching_jobs">
+            <column name="id" type="uuid"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="organization_id" type="uuid"><constraints nullable="false"/></column>
+            <column name="dataset_id" type="uuid"><constraints nullable="false"/></column>
+            <column name="matching_rule_id" type="uuid"><constraints nullable="false"/></column>
+            <column name="status" type="varchar(50)"><constraints nullable="false"/></column>
+            <column name="records_compared" type="bigint"/>
+            <column name="candidates_found" type="bigint"/>
+            <column name="started_at" type="timestamp with time zone"/>
+            <column name="completed_at" type="timestamp with time zone"/>
+            <column name="error_message" type="text"/>
+            <column name="triggered_by_user_id" type="uuid"><constraints nullable="false"/></column>
+            <column name="created_at" type="timestamp with time zone" defaultValueComputed="now()"><constraints nullable="false"/></column>
+            <column name="updated_at" type="timestamp with time zone" defaultValueComputed="now()"/>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="matching_jobs" baseColumnNames="dataset_id"
+                                 constraintName="fk_matching_jobs_dataset" referencedTableName="datasets"
+                                 referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="matching_jobs" baseColumnNames="matching_rule_id"
+                                 constraintName="fk_matching_jobs_rule" referencedTableName="matching_rules"
+                                 referencedColumnNames="id"/>
+
+        <createTable tableName="duplicate_candidates">
+            <column name="id" type="uuid"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="organization_id" type="uuid"><constraints nullable="false"/></column>
+            <column name="matching_job_id" type="uuid"><constraints nullable="false"/></column>
+            <column name="record_a_id" type="uuid"><constraints nullable="false"/></column>
+            <column name="record_b_id" type="uuid"><constraints nullable="false"/></column>
+            <column name="composite_score" type="double precision"><constraints nullable="false"/></column>
+            <column name="match_details_json" type="json"><constraints nullable="false"/></column>
+            <column name="status" type="varchar(50)" defaultValue="PENDING_REVIEW"><constraints nullable="false"/></column>
+            <column name="created_at" type="timestamp with time zone" defaultValueComputed="now()"><constraints nullable="false"/></column>
+            <column name="updated_at" type="timestamp with time zone" defaultValueComputed="now()"/>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="duplicate_candidates" baseColumnNames="matching_job_id"
+                                 constraintName="fk_duplicate_candidates_job" referencedTableName="matching_jobs"
+                                 referencedColumnNames="id"/>
+        <createIndex tableName="duplicate_candidates" indexName="idx_duplicate_candidates_job_score">
+            <column name="matching_job_id"/>
+            <column name="composite_score" descending="true"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="20260714-02-connector-imports" author="you">
+        <addColumn tableName="import_jobs">
+            <column name="source_type" type="varchar(50)" defaultValue="FILE_UPLOAD">
+                <constraints nullable="false"/>
+            </column>
+            <column name="connector_id" type="uuid"/>
+        </addColumn>
+        <addForeignKeyConstraint baseTableName="import_jobs" baseColumnNames="connector_id"
+                                 constraintName="fk_import_jobs_connector" referencedTableName="connectors"
+                                 referencedColumnNames="id"/>
+        <dropNotNullConstraint tableName="import_jobs" columnName="stored_path" columnDataType="varchar(255)"/>
+        <dropNotNullConstraint tableName="import_jobs" columnName="file_type" columnDataType="varchar(50)"/>
+    </changeSet>
+
+    <changeSet id="20260714-03-record-review-actions" author="you">
+        <addColumn tableName="records">
+            <column name="record_status" type="varchar(50)" defaultValue="ACTIVE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="merged_into_record_id" type="uuid"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20260715-01-blocking" author="you">
+        <addColumn tableName="matching_rules">
+            <column name="blocking_field" type="varchar(255)"/>
+            <column name="blocking_strategy" type="varchar(50)" defaultValue="NONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="blocking_prefix_length" type="integer"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20260715-06-record-links" author="you">
+        <createTable tableName="record_links">
+            <column name="id" type="uuid"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="organization_id" type="uuid"><constraints nullable="false"/></column>
+            <column name="duplicate_candidate_id" type="uuid"><constraints nullable="false"/></column>
+            <column name="record_a_id" type="uuid"><constraints nullable="false"/></column>
+            <column name="record_b_id" type="uuid"><constraints nullable="false"/></column>
+            <column name="note" type="text"/>
+            <column name="linked_by_user_id" type="uuid"><constraints nullable="false"/></column>
+            <column name="linked_at" type="timestamp with time zone" defaultValueComputed="now()">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="20260715-07-record-links-fix-columns" author="you">
+        <addColumn tableName="record_links">
+            <column name="created_at" type="timestamp with time zone" defaultValueComputed="now()">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="timestamp with time zone" defaultValueComputed="now()"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20260715-08-add-deduplicated-id" author="you">
+        <addColumn tableName="records">
+            <column name="deduplicated_id" type="varchar(255)"/>
+        </addColumn>
+    </changeSet>
+
 </databaseChangeLog>

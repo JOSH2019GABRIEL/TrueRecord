@@ -1,12 +1,12 @@
 package com.recordiq.domain.entity;
 
+import com.recordiq.domain.enums.ImportSourceType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.Getter;
@@ -81,4 +81,12 @@ public class ImportJob extends TenantAwareEntity {
 
     @Column(name = "error_message")
     private String errorMessage;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "source_type", nullable = false)
+    private ImportSourceType sourceType = ImportSourceType.FILE_UPLOAD;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "connector_id")
+    private Connector connector; // null for FILE_UPLOAD jobs
 }

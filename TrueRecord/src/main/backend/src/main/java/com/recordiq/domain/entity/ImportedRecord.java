@@ -1,16 +1,13 @@
 package com.recordiq.domain.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.Lob;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
+import com.recordiq.domain.enums.RecordStatus;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+
+import java.util.UUID;
 
 /**
  * A single imported row, stored as a JSON map of canonical-or-raw field name
@@ -43,4 +40,16 @@ public class ImportedRecord extends TenantAwareEntity {
 
     @Column(name = "is_valid", nullable = false)
     private boolean valid = true;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "record_status", nullable = false)
+    private RecordStatus recordStatus = RecordStatus.ACTIVE;
+
+    /** Set only when recordStatus == MERGED - points at the surviving record. */
+    @Column(name = "merged_into_record_id")
+    private UUID mergedIntoRecordId;
+
+    /** Assigned by UniqueIdService the first time this record survives a merge. Null until then. */
+    @Column(name = "deduplicated_id")
+    private String deduplicatedId;
 }

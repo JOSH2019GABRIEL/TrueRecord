@@ -6,6 +6,7 @@ const NAV_ITEMS = [
   { to: '/', label: 'Overview', end: true },
   { to: '/projects', label: 'Projects' },
   { to: '/datasets', label: 'Datasets' },
+  { to: '/connectors', label: 'Connectors' },
   { to: '/imports', label: 'Imports' },
   { to: '/users', label: 'Users', roles: ['ADMIN', 'DATA_MANAGER'] },
   { to: '/license', label: 'License', roles: ['ADMIN'] },

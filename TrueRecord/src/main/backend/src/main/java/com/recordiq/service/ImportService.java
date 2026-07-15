@@ -1,12 +1,15 @@
 package com.recordiq.service;
 
 import com.recordiq.config.ImportProperties;
+import com.recordiq.domain.entity.Connector;
 import com.recordiq.domain.entity.Dataset;
 import com.recordiq.domain.entity.ImportJob;
 import com.recordiq.domain.entity.Project;
+import com.recordiq.domain.enums.ImportSourceType;
 import com.recordiq.dto.ImportJobResponse;
 import com.recordiq.exception.ImportValidationException;
 import com.recordiq.exception.ResourceNotFoundException;
+import com.recordiq.repository.ConnectorRepository;
 import com.recordiq.repository.DatasetRepository;
 import com.recordiq.repository.ImportJobRepository;
 import com.recordiq.repository.ProjectRepository;
@@ -21,6 +24,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -49,6 +53,7 @@ public class ImportService {
     private final ImportProcessingService importProcessingService;
     private final LicenseService licenseService;
     private final AuditService auditService;
+    private final ConnectorRepository connectorRepository;
 
     public ImportService(ImportJobRepository importJobRepository,
                          ProjectRepository projectRepository,
@@ -56,7 +61,7 @@ public class ImportService {
                          ImportProperties importProperties,
                          ImportProcessingService importProcessingService,
                          LicenseService licenseService,
-                         AuditService auditService) {
+                         AuditService auditService, ConnectorRepository connectorRepository) {
         this.importJobRepository = importJobRepository;
         this.projectRepository = projectRepository;
         this.datasetRepository = datasetRepository;
@@ -64,6 +69,7 @@ public class ImportService {
         this.importProcessingService = importProcessingService;
         this.licenseService = licenseService;
         this.auditService = auditService;
+        this.connectorRepository = connectorRepository;
     }
 
     @Transactional
@@ -199,7 +205,7 @@ public class ImportService {
         return new ImportJobResponse(
                 job.getId(),
                 job.getOriginalFilename(),
-                job.getFileType().name(),
+                job.getFileType() != null ? job.getFileType().name() : null,
                 job.getStatus().name(),
                 job.getDetectedEncoding(),
                 job.getTotalRows(),
@@ -211,6 +217,52 @@ public class ImportService {
                 job.getCompletedAt(),
                 job.getErrorMessage()
         );
+    }
+
+    // new method:
+    @Transactional
+    public ImportJobResponse startImportFromConnector(UUID organizationId, UUID connectorId, UUID projectId,
+                                                      UUID existingDatasetId, String newDatasetName,
+                                                      UserPrincipal actor) {
+        licenseService.requireActiveLicense(organizationId);
+
+        Connector connector = connectorRepository.findByIdAndOrganizationId(connectorId, organizationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Connector not found"));
+
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
+
+        Dataset dataset;
+        if (existingDatasetId != null) {
+            dataset = datasetRepository.findById(existingDatasetId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Dataset not found"));
+        } else {
+            dataset = new Dataset();
+            dataset.setOrganizationId(organizationId);
+            dataset.setProject(project);
+            dataset.setName(newDatasetName != null && !newDatasetName.isBlank()
+                    ? newDatasetName
+                    : connector.getName() + " import");
+            dataset = datasetRepository.save(dataset);
+        }
+
+        ImportJob job = new ImportJob();
+        job.setOrganizationId(organizationId);
+        job.setDataset(dataset);
+        job.setSourceType(ImportSourceType.CONNECTOR);
+        job.setConnector(connector);
+        job.setOriginalFilename(connector.getName() + " (" + Instant.now() + ")");
+        job.setStatus(ImportJob.ImportStatus.UPLOADED);
+        job.setUploadedByUserId(actor.getUserId());
+        job = importJobRepository.save(job);
+
+        auditService.record(organizationId, actor.getUserId(), actor.getUsername(), "IMPORT_STARTED", "ImportJob",
+                job.getId().toString(), "{\"connectorId\":\"" + connectorId + "\",\"connectorName\":\"" + connector.getName() + "\"}");
+
+        UUID jobId = job.getId();
+        scheduleProcessingAfterCommit(jobId, organizationId);
+
+        return toResponse(job);
     }
 }
 //package com.recordiq.service;
